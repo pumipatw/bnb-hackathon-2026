@@ -66,15 +66,20 @@ let faucetPub = null;
 if (CONFIG) {
   const chain = {
     id: CONFIG.chainId || 31337,
-    name: "anvil",
+    name: Number(CONFIG.chainId || 31337) === 56 ? "bsc" : "anvil",
     nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 },
     rpcUrls: { default: { http: [CONFIG.rpc || "http://127.0.0.1:8545"] } },
   };
   const transport = httpTransport(CONFIG.rpc || "http://127.0.0.1:8545");
-  const deployer = privateKeyToAccount("0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80");
-  faucetWallet = createWalletClient({ account: deployer, chain, transport });
-  faucetPub = createPublicClient({ chain, transport });
+
+  // Chain observation is always available. The mint faucet is local-demo only; never send the
+  // public Anvil deployer key to a mainnet RPC.
   chainClient = createPublicClient({ chain, transport });
+  if (CONFIG.demo !== false && Number(CONFIG.chainId || 31337) === 31337) {
+    const deployer = privateKeyToAccount("0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80");
+    faucetWallet = createWalletClient({ account: deployer, chain, transport });
+    faucetPub = createPublicClient({ chain, transport });
+  }
 }
 
 const GAVEL_EVENTS = [
@@ -131,7 +136,11 @@ async function watchFills() {
     }
   }, 1500);
 }
-const feed = createFeed(process.env.ATLAS_API_KEY, (m) => console.log("[gavel] " + m));
+const feedMap =
+  CONFIG && Array.isArray(CONFIG.tokens)
+    ? Object.fromEntries(CONFIG.tokens.map((t) => [t.sym, String(t.feed)]))
+    : undefined;
+const feed = createFeed(process.env.ATLAS_API_KEY, (m) => console.log("[gavel] " + m), feedMap);
 
 let marks = {};
 
@@ -1008,7 +1017,7 @@ async function handle(req, res) {
       const body = await readJson(req);
       const to = String(body.address || "");
       if (!/^0x[0-9a-fA-F]{40}$/.test(to)) return json(res, 400, { error: "address required" });
-      if (!CONFIG || !faucetWallet) return json(res, 503, { error: "no local config (fork mode)" });
+      if (!CONFIG || !faucetWallet) return json(res, 503, { error: "faucet disabled on this network" });
       try {
         await faucetPub.request({ method: "anvil_setBalance", params: [to, toHex(10n ** 19n)] });
         const mints = [

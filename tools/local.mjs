@@ -95,6 +95,11 @@ const config = {
   rpc: RPC,
   gavel,
   usdt,
+  demo: true,
+  maxLtvBps: 6500,
+  maintenanceLtvBps: 8000,
+  liquidationBonusBps: 800,
+  gracePeriod: 86400,
   tokens,
   deployedAt: new Date().toISOString(),
 };

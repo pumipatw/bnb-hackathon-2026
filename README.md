@@ -60,6 +60,47 @@ ignored by git.
 - **Ownership.** The deployer owns the contract. For production, transfer ownership to a multisig
   with a timelock before registering feeds.
 
+## BSC mainnet pilot: ANTB + NVDAB
+
+The mainnet path is configured for the two bStocks specifically requested:
+
+| Token | BSC address | Atlas feed |
+|---|---|---|
+| ANTB | `0x38dd26788cf2d901e3abf04efe3007d459d0fc53` | `1169` |
+| NVDAB | `0x02Fca66C1D1aFB4E2A7884261eB00F63598a7436` | `1005` |
+
+Settlement currency is BSC USDT. The deployment keeps the demo parameters unchanged:
+
+```text
+MAX_LTV_BPS=6500
+MAINTENANCE_LTV_BPS=8000
+LIQUIDATION_BONUS_BPS=800
+GRACE=86400
+```
+
+The deployment script registers only ANTB and NVDAB, and leaves ownership with the deployer unless
+`OWNER` is set.
+
+```bash
+cp .env.example .env
+# add BSC_RPC_URL and either DEPLOYER_ACCOUNT (preferred keystore) or DEPLOYER_PRIVATE_KEY
+# optionally set OWNER=0x... to transfer ownership after feed registration
+
+DRY_RUN=1 ./tools/deploy-mainnet.sh    # simulate; no transactions
+./tools/deploy-mainnet.sh              # broadcast
+```
+
+The script writes `mockup/config.json` with chain 56, the deployed Gavel address, live token decimals,
+the two feed IDs, and `demo: false` (which disables the faucet). To run the relay against mainnet:
+
+```bash
+RPC="$BSC_RPC_URL" GAVEL_ADDRESS="<deployed Gavel>" CHAIN_ID=56 PORT=4173 node mockup/server.js
+```
+
+Then open `http://127.0.0.1:4173/app/`, connect an injected wallet on BSC, and keep the pilot small:
+enter a small loan amount and set the lender capacity (or bot `--max`) to a small value. The contract
+does not impose a minimum beyond `principal > 0`.
+
 ## Layout
 
 - `contracts/` — Gavel, mocks, Foundry tests, deployment script.

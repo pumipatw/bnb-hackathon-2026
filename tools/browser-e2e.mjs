@@ -58,16 +58,12 @@ try {
   await page.fill(".cashin", "40000");
   await page.waitForTimeout(300);
   const requestText = await text(page, ".card:has-text('Request')");
-  assert.match(requestText, /collateral\s*\$[\d,]+/, "collateral value should render");
+  assert.match(requestText, /Collateral value\s*\$[\d,]+/, "collateral value should render");
   assert.match(requestText, /LTV\s*[\d.]+%/, "LTV should render");
-  console.log("2. basket", (await text(page, ".asset")).slice(0, 80), "→", requestText.match(/collateral\s*\$[\d,]+.*?LTV\s*[\d.]+%/)?.[0]);
+  console.log("2. basket", (await text(page, ".asset")).slice(0, 80), "→", requestText.match(/Collateral value\s*\$[\d,]+.*?LTV\s*[\d.]+%/)?.[0]);
 
-  await page.click("button:has-text('Get Quote')");
-  await page.waitForFunction(
-    () => [...document.querySelectorAll("button")].some((b) => b.textContent.includes("Accept best")),
-    null,
-    { timeout: 45_000 },
-  );
+  await page.click("button:has-text('Get quotes')");
+  await page.waitForSelector(".accept button", { timeout: 45_000 });
   console.log("3. quotes in, first:", (await text(page, ".quote")).slice(0, 70));
 
   // ------------------------------------------------------------------ lender
@@ -78,17 +74,17 @@ try {
 
   await page.fill('label:has-text("spread") input', "-0.8");
   await page.waitForTimeout(200);
-  await page.click("button:has-text('Sign & publish')");
-  await page.waitForSelector(".sig", { timeout: 20_000 });
-  console.log("5. lender signed:", (await text(page, ".sig")).slice(0, 26) + "…");
+  await page.click("button:has-text('Sign quote')");
+  await page.waitForSelector(".quote.mine", { timeout: 20_000 });
+  console.log("5. lender published:", (await text(page, ".quote.mine")).trim());
   await page.screenshot({ path: `${SHOT}/e2e-lender.png` });
 
   // ------------------------------------------------------------ fill cheapest
   await page.click("button:has-text('Borrow')");
-  await page.waitForSelector("button:has-text('Accept best')", { timeout: 30_000 });
+  await page.waitForSelector(".accept button", { timeout: 30_000 });
   await page.waitForTimeout(2500);
-  console.log("6. accepting:", (await text(page, "button:has-text('Accept best')")).trim());
-  await page.click("button:has-text('Accept best')");
+  console.log("6. accepting:", (await text(page, ".accept button")).trim());
+  await page.click(".accept button");
   try {
     await page.waitForFunction(() => document.querySelector(".log")?.textContent.includes("filled in block"), null, { timeout: 40_000 });
   } catch {
@@ -118,7 +114,7 @@ try {
   await page.waitForTimeout(1800);
   const repaidText = await text(page, ".card:has-text('Your loans')");
   assert.match(repaidText, /Repaid/, "loan should be repaid");
-  assert.match(repaidText, /settled/, "repaid loan should show settled");
+  assert.match(repaidText, /Settled/i, "repaid loan should show settled");
   console.log("9. after repay:", repaidText.slice(0, 120));
   await page.screenshot({ path: `${SHOT}/e2e-borrower.png`, fullPage: true });
 

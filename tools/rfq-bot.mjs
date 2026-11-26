@@ -68,7 +68,7 @@ const TAG = args.tag || LENDER.split(/\s+/).map((w) => w[0]).join("").slice(0, 2
 const DRY = Boolean(args.dry);
 
 // annualised vol per asset, used only for pricing (the protocol does not model vol)
-const VOL = { NVDAB: 0.52, TSLAB: 0.61, MSTRB: 0.78 };
+const VOL = { ANTB: 0.7, NVDAB: 0.52, TSLAB: 0.61, MSTRB: 0.78 };
 const DEFAULT_VOL = 0.65;
 
 // ---------------------------------------------------------------- on-chain mode
@@ -130,7 +130,7 @@ if (args.request) {
 
   const principal = Number(req.principal) / 1e18;
   const ltv = principal / value;
-  const vol = { NVDAB: 0.52, TSLAB: 0.61, MSTRB: 0.78 };
+  const vol = { ANTB: 0.7, NVDAB: 0.52, TSLAB: 0.61, MSTRB: 0.78 };
   const basketVol = weights.reduce((a, [s, v]) => a + (v / value) * (vol[s] ?? 0.65), 0);
   const ltvCredit = Math.max(0, (0.65 - ltv) * 8);
   const base = Number(Math.max(0.5, 4.0 - ltvCredit).toFixed(2));
@@ -281,7 +281,7 @@ if (args.relay) {
 
           const principal = Number(req.principal) / 1e18;
           const ltv = principal / value;
-          const volMap = { NVDAB: 0.52, TSLAB: 0.61, MSTRB: 0.78 };
+          const volMap = { ANTB: 0.7, NVDAB: 0.52, TSLAB: 0.61, MSTRB: 0.78 };
           const basketVol = weights.reduce((a, [s, v]) => a + (v / value) * (volMap[s] ?? 0.65), 0);
           const ltvCredit = Math.max(0, (0.65 - ltv) * 8);
           const base = Number(Math.max(0.5, 4.0 - ltvCredit).toFixed(2));

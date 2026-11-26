@@ -105,6 +105,11 @@ const config = {
   rpc: RPC,
   gavel,
   usdt: USDT,
+  demo: true,
+  maxLtvBps: 6500,
+  maintenanceLtvBps: 8000,
+  liquidationBonusBps: 800,
+  gracePeriod: 0,
   tokens: [
     { sym: "NVDAB", name: "NVIDIA", feed: "1005", addr: NVDAB, decimals: 18 },
     { sym: "TSLAB", name: "Tesla", feed: "1206", addr: TSLAB, decimals: 18 },

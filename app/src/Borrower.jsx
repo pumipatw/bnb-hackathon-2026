@@ -6,7 +6,7 @@ import {
   encodeFunctionData, concatHex,
 } from "./lib.js";
 
-const ICONS = { NVDAB: ["#76b900", "NV"], TSLAB: ["#e31937", "T"], MSTRB: ["#f7931a", "M"] };
+const ICONS = { ANTB: ["#d97757", "A"], NVDAB: ["#76b900", "NV"], TSLAB: ["#e31937", "T"], MSTRB: ["#f7931a", "M"] };
 
 const ICON_SRC = {
   NVDAB: "./tokens/nvdab.svg",

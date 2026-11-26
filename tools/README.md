@@ -19,6 +19,22 @@ unrelated process that owns a port.
 Because the deployer starts at nonce 0 on every fresh fork, the Gavel address is stable across runs
 (`0x2e39…7638`), which keeps the demo links valid.
 
+## deploy-mainnet.sh — BSC mainnet pilot (ANTB + NVDAB)
+
+Deploys Gavel on BSC chain 56 with the same parameters as the local demo and registers only ANTB
+(feed 1169) and NVDAB (feed 1005).
+
+```bash
+cp .env.example .env
+# BSC_RPC_URL, DEPLOYER_ACCOUNT or DEPLOYER_PRIVATE_KEY, optional OWNER
+DRY_RUN=1 ./tools/deploy-mainnet.sh
+./tools/deploy-mainnet.sh
+```
+
+After broadcast it parses `contracts/broadcast/DeployMainnet.s.sol/56/run-latest.json`, writes
+`mockup/config.json` through `write-mainnet-config.mjs`, and prints the address. The config writer
+verifies the on-chain feed IDs and decimals before writing. `demo: false` disables the faucet.
+
 ## set-feed-epoch.mjs — schedule a corporate action
 
 ```bash

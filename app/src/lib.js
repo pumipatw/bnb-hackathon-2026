@@ -242,7 +242,7 @@ export function priceModel(syms, amounts, prices, principal18, metas = {}) {
   const principal = BigInt(principal18 || 0n);
   const ltv = value18 > 0n ? Number((principal * 10_000n) / value18) / 10_000 : 0;
 
-  const vol = { NVDAB: 0.52, TSLAB: 0.61, MSTRB: 0.78 };
+  const vol = { ANTB: 0.7, NVDAB: 0.52, TSLAB: 0.61, MSTRB: 0.78 };
   const weights = value18 > 0n ? parts.map(([s, v]) => [s, Number((v * 10_000n) / value18) / 10_000]) : [];
   const basketVol = weights.reduce((a, [s, w]) => a + w * (vol[s] ?? 0.65), 0);
   const base = valid ? Math.max(0.5, 4.0 - Math.max(0, (MAX_LTV - ltv) * 8)) : 0;

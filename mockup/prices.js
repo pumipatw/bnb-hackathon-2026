@@ -37,7 +37,7 @@ function decode(extraData) {
   return { marker, count, signature: sig, packages: packages.reverse() };
 }
 
-function createFeed(apiKey, log = () => {}) {
+function createFeed(apiKey, log = () => {}, feedMap = FEEDS) {
   if (!apiKey) return null;
 
   let PullOracleConsumerClient;
@@ -61,18 +61,18 @@ function createFeed(apiKey, log = () => {}) {
   let lastError = null;
 
   async function fetchAll() {
-    const syms = Object.keys(FEEDS).filter((s) => FEEDS[s]);
+    const syms = Object.keys(feedMap).filter((s) => feedMap[s]);
     if (!syms.length) return {};
 
-    const ids = syms.map((s) => FEEDS[s]);
+    const ids = syms.map((s) => feedMap[s]);
     const { extraData } = await client.fetchPrices(ids);
     const { packages } = decode(extraData);
     const byId = new Map(packages.map((p) => [String(p.feedId), p]));
 
     const out = {};
     for (const sym of syms) {
-      const p = byId.get(FEEDS[sym]);
-      if (p) out[sym] = { price: p.price, ts: p.timestamp, feedId: FEEDS[sym] };
+      const p = byId.get(String(feedMap[sym]));
+      if (p) out[sym] = { price: p.price, ts: p.timestamp, feedId: String(feedMap[sym]) };
     }
     return out;
   }
@@ -102,7 +102,7 @@ function createFeed(apiKey, log = () => {}) {
   }
 
   return {
-    feedIds: FEEDS,
+    feedIds: feedMap,
     /** Raw signed Atlas payload for a set of feed ids, ready to append to calldata. */
     async payload(ids) {
       const { extraData } = await client.fetchPrices(ids.map(String));

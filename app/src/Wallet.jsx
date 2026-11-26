@@ -29,7 +29,8 @@ function migrateKeys() {
 }
 migrateKeys();
 const STYLE = {
-  NVDAB: ["#76b900", "NV"], TSLAB: ["#e31937", "T"], MSTRB: ["#f7931a", "M"], USDT: ["#26a17b", "₮"], ETH: ["#627eea", "Ξ"],
+  ANTB: ["#d97757", "A"], NVDAB: ["#76b900", "NV"], TSLAB: ["#e31937", "T"], MSTRB: ["#f7931a", "M"],
+  USDT: ["#26a17b", "₮"], ETH: ["#627eea", "Ξ"],
 };
 
 const ICON_SRC = {
@@ -339,7 +340,7 @@ export default function Wallet({ cfg, onNavigate }) {
           })}
           <div className="row" style={{ marginTop: 10 }}><span>Gas balance</span><b>{portfolio ? portfolio.eth.toFixed(3) + " ETH" : "—"}</b></div>
           <div className="actions">
-            <button onClick={faucet}>Faucet</button>
+            {cfg.demo !== false && <button onClick={faucet}>Faucet</button>}
             <button className="ghost" onClick={() => useFor("borrower")}>Borrow</button>
             <button className="ghost" onClick={() => useFor("lender")}>Underwrite</button>
           </div>
