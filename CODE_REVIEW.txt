@@ -1,0 +1,230 @@
+CODE REVIEW
+===========
+
+Reviewed the first-party Solidity, React, relay/bot, mockup, deployment, and bStock integration code. Vendored dependencies and generated bundles were excluded from manual findings.
+
+Verdict: this is a functional, well-presented prototype with a solid happy-path test suite, but it is not safe for real funds or real private keys yet.
+
+Severity below assumes non-demo assets or credentials may be used. The default Anvil keys are public development keys.
+
+CRITICAL
+========
+
+1. Stored XSS, unauthenticated APIs, and plaintext keys combine into wallet-key theft
+
+References:
+- mockup/server.js:526-555
+- mockup/server.js:727-752
+- mockup/app.js:85-106
+- mockup/app.js:191-224
+- app/src/Wallet.jsx:27-53
+- app/src/Wallet.jsx:84-100
+- app/src/Wallet.jsx:121-152
+
+- /api/quote accepts attacker-controlled lender metadata.
+- The storyboard inserts it into innerHTML without escaping, producing persistent XSS.
+- Mutation endpoints have no Origin, Host, CSRF, or authentication checks. JSON is accepted even with a CORS-simple content type.
+- The React wallet stores imported and generated private keys in localStorage.
+- The storyboard / and React app /app/ share the same origin, so storyboard JavaScript can read those keys and exfiltrate them.
+
+This is especially dangerous because the UI permits importing arbitrary, potentially real keys.
+
+Fix: render API data using textContent/DOM APIs, strictly validate quote schemas, protect every mutation with origin checks and authentication or a per-start capability, and stop persistently storing raw keys. Use injected wallets for real accounts and restrict raw-key mode to explicitly disposable demo accounts.
+
+Generated wallets also lack backup/export, and deletion has no confirmation; role-specific key copies survive wallet deletion.
+
+HIGH SEVERITY
+=============
+
+2. Corporate actions can cause liquidation at a materially incorrect valuation
+
+References:
+- contracts/src/Gavel.sol:297-315
+- contracts/src/Gavel.sol:548-555
+
+Gavel combines:
+- an Atlas price that may be up to 180 seconds old, with
+- the token's current uiMultiplier,
+- while discarding the oracle timestamp.
+
+Around a split or reverse split, the price and multiplier can belong to different economic epochs.
+
+For example, after a 1-for-2 reverse split, a pre-split $50 price combined with a new 0.5 multiplier values collateral at half its correct amount. A keeper can use that still-valid payload to liquidate a healthy loan and capture the borrower's equity. The inverse mismatch can overvalue collateral during filling.
+
+Fix: preserve oracle timestamps and require prices to postdate the latest multiplier-effective timestamp. Pause fills and liquidations around scheduled corporate actions until a matching price exists. Add split/reverse-split tests using both pre- and post-change payloads.
+
+3. The relay can trick lender bots into signing quotes for different economics
+
+References:
+- mockup/server.js:640-675
+- tools/rfq-bot.mjs:154-190
+- tools/fill-relay.mjs:13-20
+
+The relay does not:
+- recompute requestHash,
+- verify borrower signatures,
+- derive symbols and feeds from trusted token addresses,
+- verify quote signatures or inner/outer request-hash consistency.
+
+The bot trusts attacker-supplied symbols when pricing. A real MSTRB request can therefore be labelled as NVDAB for pricing while retaining the feed ID needed for the actual on-chain MSTRB fill. The lender signs an APR calculated using the wrong value and volatility.
+
+Invalid quotes can also poison cheapest-quote ordering and cause repeated failed fills.
+
+Fix: reconstruct and verify EIP-712 requests and quotes at ingestion, derive metadata from trusted configuration/contract reads, and repeat validation before signing and filling.
+
+4. The owner can change oracle feeds for active loans
+
+References:
+- contracts/src/Gavel.sol:118
+- contracts/src/Gavel.sol:194-196
+- contracts/script/Deploy.s.sol:25-27
+
+setFeed is mutable, and loans do not snapshot their feed configuration. A compromised owner can map valuable collateral to a valid feed for a cheaper asset and then liquidate using authentic oracle signatures. An expensive substitute feed can instead suppress legitimate liquidation.
+
+Deployment leaves ownership with the broadcasting account.
+
+Fix: snapshot feed IDs per loan or make registrations immutable. If rotation is essential, use a multisig and timelock and include oracle-configuration commitments in signed terms.
+
+5. Off-chain pricing is inconsistent with the contract and accepts stale/missing data
+
+References:
+- app/src/lib.js:101-110
+- app/src/Borrower.jsx:87-101
+- app/src/Lender.jsx:22-24
+- app/src/Lender.jsx:59-96
+- tools/rfq-bot.mjs:162-180
+- mockup/prices.js:86-100
+
+Three problems compound:
+- The app and bot calculate raw amount x price, omitting uiMultiplier, although the real NVDAB multiplier is already not exactly one.
+- Missing marks become zero prices. The lender can still publish a quote, producing a misleading low LTV and APR.
+- Failed forced Atlas refreshes return cached values without distinguishing them from fresh data. Callers then accept arbitrarily old prices as successfully refreshed.
+
+The borrower valuation additionally discards fractional quantities at app/src/Borrower.jsx:92.
+
+Fix: reproduce the contract's multiplier and decimal calculations, reject incomplete/stale/nonpositive marks before every signature, expose package timestamps, refresh immediately before signing, and make forced-refresh failures explicit.
+
+6. New borrowers cannot reliably repay or close early
+
+References:
+- app/src/Borrower.jsx:292-301
+- app/src/Borrower.jsx:479-491
+- contracts/src/Gavel.sol:348-375
+
+Repayment and early close directly call Gavel without ensuring a settlement-currency allowance. The pre-seeded Anvil account masks this because it is already approved; generated/imported borrowers can revert and eventually default.
+
+The early-close display also shows debtOf, omitting the 25%-of-unearned-interest break fee.
+
+Fix: obtain payoffPreview, check balance and allowance, approve the required settlement amount, then submit the distinct settlement transaction. Add per-action pending guards.
+
+MEDIUM SEVERITY
+===============
+
+7. One restricted asset freezes the entire basket
+
+References:
+- contracts/src/Gavel.sol:317-327
+- contracts/src/Gavel.sol:395-415
+
+Liquidation and collateral withdrawal transfer every asset atomically. If one issuer pauses a token or blocklists Gavel/the recipient:
+- unaffected collateral cannot be claimed independently;
+- liquidation cannot proceed;
+- a permanent restriction can permanently trap the whole basket.
+
+The existing test covers only a temporary pause followed by unpause.
+
+Fix: implement independent per-asset claims and a defined subset/partial-liquidation recovery mechanism. Test blocked borrowers, lenders, and Gavel itself.
+
+8. Several UI paths can sign or display incorrect financial terms
+
+Key examples:
+- Quote selection: capacity is checked, but expiry, request hash, lender balance, and allowance are not; the cheapest unfundable quote can become "best." References: app/src/Borrower.jsx:235-240, app/src/Lender.jsx:37-56.
+- Silent clamping: the visible principal can differ from the signed clamped amount. References: app/src/Borrower.jsx:197-207, app/src/Borrower.jsx:374-390.
+- Maturity mismatch: the selected date becomes a rounded tenor, while actual maturity is fill time plus tenor. Reference: app/src/Borrower.jsx:111-114.
+- Stale relay state: polling can adopt another account's request and retains cleared/filled requests. Reference: app/src/Borrower.jsx:60-84.
+- Missing history: only the latest ten global loans are inspected before filtering by borrower. Reference: app/src/Borrower.jsx:129-155.
+- Unsafe configuration: RPC, chain ID, and token decimals are hardcoded; large quantities pass through Number. References: app/src/lib.js:6-12, app/src/Borrower.jsx:175-186.
+
+These warrant input-validation, quote-execution, account-switching, and stale-response tests.
+
+9. Operational failure handling is fragile
+
+- JSON null, malformed Host data, or initial RPC failure can terminate the mock server. References: mockup/server.js:526-527, mockup/server.js:608-616, mockup/server.js:776-797.
+- The RFQ bot sets lastHash before successfully quoting, permanently suppressing retries for transient failures. Requests lack timeouts. Reference: tools/rfq-bot.mjs:154-169.
+- dev.sh can kill unrelated processes through broad pkill/port ownership, fails to propagate custom ports consistently, and can reuse stale local configuration in fork mode. References: tools/dev.sh:19-32, tools/dev.sh:51-86.
+- Faucet and fill scripts do not consistently require every transaction receipt to be successful. References: mockup/server.js:608-636, tools/fill-relay.mjs:23-28.
+
+10. Deployment documentation and parsing contain concrete failure paths
+
+References:
+- contracts/README.md:46-53
+- contracts/script/Deploy.s.sol:18-26
+- contracts/src/Gavel.sol:177
+
+- The documented MAX_LTV_BPS=8000 equals the default maintenance LTV, but the constructor requires strict inequality; the command reverts with "ltv".
+- Environment values are narrowed to uint64/uint16 before validation, so oversized values can truncate into apparently valid but unsafe configurations.
+
+Validate in uint256 before narrowing and add deployment-script tests.
+
+11. Token accounting has undocumented asset restrictions
+
+References:
+- contracts/src/Gavel.sol:248-254
+- contracts/src/Gavel.sol:327-375
+
+Collateral deposits and currency repayments use nominal rather than received amounts. Fee-on-transfer or rebasing assets can therefore create cross-loan collateral shortfalls or mark debt settled despite underpayment.
+
+This is not a defect in current standard USDT/bStock behavior, but those restrictions must be explicit and enforced operationally. The valuation also assumes one currency unit equals one USD, with no USDT depeg handling.
+
+12. Additional tooling correctness defects
+
+- Optional storyboard EIP-712 signatures encode whole-dollar capacity rather than token base units, making them under-size on-chain. Reference: tools/rfq-bot.mjs:287-315.
+- Storyboard resolution uses default collateral instead of the active custom basket, and funding displays can use default rather than active principal. References: mockup/server.js:240-265, mockup/server.js:391-397.
+- E2E scripts primarily log results instead of asserting exact balances, statuses, and terms. References: tools/e2e.mjs:219-241, tools/browser-e2e.mjs:86-123.
+
+LOWER-SEVERITY AND ENGINEERING FINDINGS
+=======================================
+
+- debtOf still reports debt after repayment/early closure, and can continue showing interest toward the original maturity. Reference: contracts/src/Gavel.sol:455-462.
+- Liquidated.seized sums incompatible raw units from different assets. Reference: contracts/src/Gavel.sol:317-340.
+- Accessibility needs work: low-contrast text, missing labels/live regions/focus indicators, clickable non-button quote rows, and no reduced-motion handling.
+- The React layout has no responsive breakpoints and uses fixed tracks plus root zoom, causing mobile overflow. References: app/src/styles.css:8, app/src/styles.css:24-29.
+- There are no frontend unit tests, lint/type-check scripts, CI workflows, fuzz tests, or invariant tests.
+- Default and deployment Solidity compiler settings differ (solar versus pinned 0.8.24), so both must remain in CI. References: contracts/foundry.toml:7, contracts/foundry.toml:23-26.
+- forge fmt --check fails.
+- The root lacks .gitignore, .env.example, and onboarding documentation. .env contains a non-placeholder Atlas credential and is mode 664; restrict it and ensure it is never committed or archived.
+- Vite/esbuild have outstanding development-only advisories. Production dependency audits are clean. References: app/package-lock.json:1427-1433, app/package-lock.json:1872-1873.
+
+VERIFICATION PERFORMED
+======================
+
+- Production Solidity build: passed with solc 0.8.24.
+- Tests: all 35 tests passed when the fork RPC was supplied:
+  - 30 Gavel tests
+  - 3 captured Atlas payload tests
+  - 2 real-BSC fork lifecycle/default tests
+- Coverage: Gavel.sol reached 96.65% lines, but only 54.41% branches; deployment script coverage was 0%.
+- React production build: passed; output matches the checked-in mockup/app bundle byte-for-byte.
+- ABI: compiled Gavel ABI matches the distributed ABI.
+- JavaScript/shell syntax: passed.
+- Dependency audit: no current production dependency findings; frontend development dependencies have the advisories noted above.
+- No live transactions were submitted.
+
+POSITIVE ASPECTS
+================
+
+- EIP-712 request/quote structures match between Solidity and clients.
+- Requests are bound to borrower, basket, terms, nonce, chain, and contract; quotes are bound to request hashes.
+- Core contract paths use ReentrancyGuard, SafeERC20, and overflow-safe Math.mulDiv.
+- Oracle tampering and ordinary staleness are tested.
+- The server binds to loopback by default and caps request bodies.
+- The React app avoids direct HTML injection and remote third-party scripts.
+
+RECOMMENDED REMEDIATION ORDER
+=============================
+
+1. Eliminate the XSS/CSRF/plaintext-key exploit chain.
+2. Fix corporate-action oracle epochs and lock active-loan feed configuration.
+3. Verify relay requests/quotes and make all pricing multiplier-aware and freshness-gated.
+4. Fix repayment approvals, payoff display, and signed-input validation.
+5. Add per-asset recovery, adversarial tests, fuzz/invariant coverage, and CI before considering real funds.

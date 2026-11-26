@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gavel loan lifecycle. Dark theme; invert fills for light slides. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1276" height="234" viewBox="0 12 1276 234">
+<rect x="0" y="12" width="1276" height="234" fill="#0d0d10"/>
+<style>
+  rect.node { fill: #131317; stroke: #2a2a33; stroke-width: 1; }
+  g.done rect.node { stroke: rgba(240,185,11,.42); }
+  g.active rect.node { stroke: #f0b90b; fill: rgba(240,185,11,.07); }
+  text.t { fill: #d7d8df; font-size: 13px; font-weight: 600; font-family: -apple-system, "Segoe UI", Inter, sans-serif; }
+  text.c { fill: #6d6d7a; font-size: 10px; font-family: ui-monospace, Menlo, monospace; }
+  g.done text.t { fill: #e3cb84; }
+  g.active text.t { fill: #ffffff; }
+  path.edge { fill: none; stroke: #44444f; stroke-width: 1.4; marker-end: url(#arw); }
+  text.e { fill: #55555f; font-size: 9.5px; font-family: ui-monospace, Menlo, monospace; }
+</style>
+        <defs>
+          <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#3a3a44"/>
+          </marker>
+        </defs>
+
+        <path class="edge" d="M166 128 L196 128"/>
+        <path class="edge" d="M346 128 L376 128"/>
+        <path class="edge" d="M526 128 L556 128"/>
+        <path class="edge" d="M706 128 L736 128"/>
+        <path class="edge" d="M886 128 C 913 128, 909 56, 936 56"/>
+        <path class="edge" d="M886 128 C 913 128, 909 200, 936 200"/>
+        <path class="edge" d="M1086 200 L1110 200"/>
+        <path class="edge" d="M631 96 L631 76"/>
+        <path class="edge" d="M631 160 L631 182"/>
+        <text class="e" x="643" y="176">prepay</text>
+        <text class="e" x="897" y="80" text-anchor="middle">repaid</text>
+        <text class="e" x="897" y="186" text-anchor="middle">unpaid</text>
+
+        <g id="lc-request" class="done">
+          <rect class="node" x="16" y="96" width="150" height="64" rx="10"/>
+          <text class="t" x="91" y="122" text-anchor="middle">Request</text>
+          <text class="c" x="91" y="140" text-anchor="middle">3 bStocks · $600k · 30d</text>
+        </g>
+
+        <g id="lc-quotes" class="done">
+          <rect class="node" x="196" y="96" width="150" height="64" rx="10"/>
+          <text class="t" x="271" y="122" text-anchor="middle">Quotes</text>
+          <text class="c" x="271" y="140" text-anchor="middle" id="lc-quotes-c">4 quotes · 2 cover</text>
+        </g>
+
+        <g id="lc-funded" class="done">
+          <rect class="node" x="376" y="96" width="150" height="64" rx="10"/>
+          <text class="t" x="451" y="122" text-anchor="middle">Funded</text>
+          <text class="c" x="451" y="140" text-anchor="middle" id="lc-funded-c">Atlas @ 13.8%</text>
+        </g>
+
+        <g id="lc-term" class="done">
+          <rect class="node" x="556" y="96" width="150" height="64" rx="10"/>
+          <text class="t" x="631" y="122" text-anchor="middle">Term · 30d</text>
+          <text class="c" x="631" y="140" text-anchor="middle">check · 80% maintenance</text>
+        </g>
+
+        <g id="lc-maturity" class="done">
+          <rect class="node" x="736" y="96" width="150" height="64" rx="10"/>
+          <text class="t" x="811" y="122" text-anchor="middle">Maturity</text>
+          <text class="c" x="811" y="140" text-anchor="middle">principal + interest due</text>
+        </g>
+
+        <g id="lc-liquidated">
+          <rect class="node" x="556" y="16" width="150" height="56" rx="10"/>
+          <text class="t" x="631" y="40" text-anchor="middle">Liquidated</text>
+          <text class="c" x="631" y="58" text-anchor="middle">partial · keeper bonus</text>
+        </g>
+
+        <g id="lc-closed">
+          <rect class="node" x="556" y="186" width="150" height="56" rx="10"/>
+          <text class="t" x="631" y="210" text-anchor="middle">Closed early</text>
+          <text class="c" x="631" y="228" text-anchor="middle">payoff + release</text>
+        </g>
+
+        <g id="lc-repaid">
+          <rect class="node" x="936" y="24" width="150" height="64" rx="10"/>
+          <text class="t" x="1011" y="50" text-anchor="middle">Repaid</text>
+          <text class="c" x="1011" y="68" text-anchor="middle">collateral returned</text>
+        </g>
+
+        <g id="lc-default" class="done">
+          <rect class="node" x="936" y="168" width="150" height="64" rx="10"/>
+          <text class="t" x="1011" y="194" text-anchor="middle">Defaulted</text>
+          <text class="c" x="1011" y="212" text-anchor="middle">assigns at take price</text>
+        </g>
+
+        <g id="lc-assigned" class="active">
+          <rect class="node" x="1110" y="168" width="150" height="64" rx="10"/>
+          <text class="t" x="1185" y="194" text-anchor="middle">Assignment</text>
+          <text class="c" x="1185" y="212" text-anchor="middle">pull · survives pause</text>
+        </g>
+      </svg>

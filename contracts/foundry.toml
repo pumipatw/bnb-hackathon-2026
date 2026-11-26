@@ -1,0 +1,36 @@
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+solc = "solar"
+evm_version = "shanghai"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+
+remappings = [
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "forge-std/=lib/forge-std/src/",
+  "pull-oracle-consumer/=lib/pull-oracle-consumer/src/",
+  "base/=lib/pull-oracle-consumer/src/base/",
+  "interfaces/=lib/pull-oracle-consumer/src/interfaces/",
+  "libraries/=lib/pull-oracle-consumer/src/libraries/",
+  "constants/=lib/pull-oracle-consumer/src/constants/",
+]
+
+# Verifiable artifacts for deployment: BscScan cannot verify Solar output.
+[profile.deploy]
+solc = "0.8.24"
+via_ir = true
+
+[invariant]
+runs = 16
+depth = 5
+fail_on_revert = true
+
+[fmt]
+line_length = 120
+tab_width = 4
+bracket_spacing = true
