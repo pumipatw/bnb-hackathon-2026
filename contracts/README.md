@@ -33,7 +33,7 @@ The default profile compiles with **Solar**, which is ~45x faster than solc+via-
 Deployment artifacts need solc, because explorers cannot verify Solar output:
 
 ```bash
-FOUNDRY_PROFILE=deploy forge build        # solc 0.8.24 + via-ir
+FOUNDRY_PROFILE=deploy forge build        # solc 0.8.38 + via-ir
 FOUNDRY_PROFILE=deploy forge script script/Deploy.s.sol --rpc-url $BSC_RPC_URL --broadcast
 ```
 

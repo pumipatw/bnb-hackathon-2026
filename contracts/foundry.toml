@@ -4,7 +4,7 @@ test = "test"
 script = "script"
 out = "out"
 libs = ["lib"]
-solc = "solar"
+solc = "0.8.38"
 evm_version = "shanghai"
 optimizer = true
 optimizer_runs = 200
@@ -20,9 +20,9 @@ remappings = [
   "constants/=lib/pull-oracle-consumer/src/constants/",
 ]
 
-# Verifiable artifacts for deployment: BscScan cannot verify Solar output.
+# Pinned production profile for verifiable BscScan artifacts.
 [profile.deploy]
-solc = "0.8.24"
+solc = "0.8.38"
 via_ir = true
 
 [invariant]
