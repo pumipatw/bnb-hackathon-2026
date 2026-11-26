@@ -108,6 +108,25 @@ Then open `http://127.0.0.1:4173/app/`, connect an injected wallet on BSC, and k
 enter a small loan amount and set the lender capacity (or bot `--max`) to a small value. The contract
 does not impose a minimum beyond `principal > 0`.
 
+## Cloudflare Workers
+
+The mainnet app and relay are deployed at:
+
+**https://gavel-bnb-mainnet.gunboats.workers.dev/**
+
+The Worker serves the built React app, the Atlas price proxy, the EIP-712 RFQ relay, and the
+Durable Object-backed relay state. `/app/*` redirects to `/`.
+
+```bash
+cd worker
+npm ci
+npx wrangler secret put ATLAS_API_KEY
+npx wrangler secret put RESET_TOKEN     # optional; enables POST /api/rfq/reset
+npx wrangler deploy
+```
+
+The Worker is configured for BSC chain 56 and the deployed Gavel. The faucet is disabled.
+
 ## Layout
 
 - `contracts/` — Gavel, mocks, Foundry tests, deployment script.

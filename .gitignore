@@ -2,6 +2,8 @@
 .env.*
 !.env.example
 node_modules/
+.wrangler/
+worker/.dev.vars
 contracts/out/
 contracts/cache/
 contracts/broadcast/
