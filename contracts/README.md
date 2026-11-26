@@ -23,14 +23,12 @@ lib/pull-oracle-consumer/  forge install oracle-atlas/pull-oracle-consumer
 ## Build and test
 
 ```bash
-forge build     # Solar, ~0.8s
-forge test      # Solar
+forge build     # solc 0.8.38
+forge test      # solc 0.8.38
 ```
 
-The default profile compiles with **Solar**, which is ~45x faster than solc+via-ir here (0.8s vs
-34s) and is what you want while iterating.
-
-Deployment artifacts need solc, because explorers cannot verify Solar output:
+Both profiles use pinned **solc 0.8.38** with via-ir, so local tests and deployment artifacts are
+built the same way. Deployment verification is submitted to Sourcify (BSC chain 56 is supported):
 
 ```bash
 FOUNDRY_PROFILE=deploy forge build        # solc 0.8.38 + via-ir

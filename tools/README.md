@@ -32,8 +32,16 @@ DRY_RUN=1 ./tools/deploy-mainnet.sh
 ```
 
 After broadcast it parses `contracts/broadcast/DeployMainnet.s.sol/56/run-latest.json`, writes
-`mockup/config.json` through `write-mainnet-config.mjs`, and prints the address. The config writer
-verifies the on-chain feed IDs and decimals before writing. `demo: false` disables the faucet.
+`mockup/config.json` through `write-mainnet-config.mjs`, and submits the Gavel to Sourcify. The config
+writer verifies the on-chain feed IDs and decimals before writing. `demo: false` disables the faucet.
+
+Sourcify verification is on by default (`VERIFY=1`). To retry a deployment that failed verification:
+
+```bash
+GAVEL_ADDRESS=0x... ./tools/verify-sourcify.sh
+```
+
+Sourcify supports BSC mainnet chain 56; check the result at <https://sourcify.dev/#/lookup>.
 
 ## set-feed-epoch.mjs — schedule a corporate action
 

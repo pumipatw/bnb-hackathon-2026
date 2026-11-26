@@ -87,7 +87,14 @@ cp .env.example .env
 # optionally set OWNER=0x... to transfer ownership after feed registration
 
 DRY_RUN=1 ./tools/deploy-mainnet.sh    # simulate; no transactions
-./tools/deploy-mainnet.sh              # broadcast
+./tools/deploy-mainnet.sh              # broadcast + Sourcify verification
+```
+
+Sourcify verification is enabled by default (`VERIFY=1`, `SOURCIFY_URL=https://sourcify.dev/server`).
+To verify an existing deployment separately:
+
+```bash
+GAVEL_ADDRESS=0x... ./tools/verify-sourcify.sh
 ```
 
 The script writes `mockup/config.json` with chain 56, the deployed Gavel address, live token decimals,

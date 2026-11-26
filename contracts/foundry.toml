@@ -20,7 +20,7 @@ remappings = [
   "constants/=lib/pull-oracle-consumer/src/constants/",
 ]
 
-# Pinned production profile for verifiable BscScan artifacts.
+# Pinned production profile for verifiable Sourcify artifacts.
 [profile.deploy]
 solc = "0.8.38"
 via_ir = true

@@ -21,6 +21,8 @@ fi
 BSC_RPC_URL="${BSC_RPC_URL:-}"
 EXPECTED_CHAIN_ID="${EXPECTED_CHAIN_ID:-56}"
 DRY_RUN="${DRY_RUN:-0}"
+VERIFY="${VERIFY:-1}"
+SOURCIFY_URL="${SOURCIFY_URL:-https://sourcify.dev/server}"
 
 # Empty optional values in .env must fall back to the script defaults rather than be parsed.
 for var in OWNER USDT ORACLE_SIGNER GRACE MAX_LTV_BPS MAINTENANCE_LTV_BPS LIQUIDATION_BONUS_BPS; do
@@ -40,7 +42,6 @@ fi
 
 ACCOUNT_ARGS=()
 BROADCAST_ARGS=()
-VERIFY_ARGS=()
 
 if [ "$DRY_RUN" = "1" ]; then
   ACCOUNT_ARGS=(--sender "${DRY_RUN_SENDER:-0x0000000000000000000000000000000000000001}")
@@ -55,16 +56,13 @@ else
     exit 1
   fi
   BROADCAST_ARGS=(--broadcast)
-  if [ -n "${BSCSCAN_API_KEY:-}" ]; then
-    VERIFY_ARGS=(--verify --verifier etherscan --verifier-url "https://api.bscscan.com/api" --etherscan-api-key "$BSCSCAN_API_KEY")
-  fi
 fi
 
 (
   cd "$ROOT/contracts"
   FOUNDRY_PROFILE=deploy forge script script/DeployMainnet.s.sol:DeployMainnet \
     --rpc-url "$BSC_RPC_URL" \
-    "${ACCOUNT_ARGS[@]}" "${BROADCAST_ARGS[@]}" "${VERIFY_ARGS[@]}"
+    "${ACCOUNT_ARGS[@]}" "${BROADCAST_ARGS[@]}"
 )
 
 if [ "$DRY_RUN" = "1" ]; then
@@ -94,9 +92,27 @@ fi
 
 node "$ROOT/tools/write-mainnet-config.mjs" --gavel "$GAVEL" --rpc "$BSC_RPC_URL"
 
+if [ "$VERIFY" = "1" ]; then
+  echo "[deploy] submitting Gavel to Sourcify ($SOURCIFY_URL)…"
+  if (
+    cd "$ROOT/contracts"
+    forge verify-contract "$GAVEL" src/Gavel.sol:Gavel \
+      --chain "$EXPECTED_CHAIN_ID" \
+      --verifier sourcify \
+      --verifier-url "$SOURCIFY_URL" \
+      --watch
+  ); then
+    echo "[deploy] Sourcify verification submitted"
+  else
+    echo "[deploy] Sourcify verification failed; retry with:"
+    echo "  GAVEL_ADDRESS=$GAVEL ./tools/verify-sourcify.sh"
+  fi
+fi
+
 cat <<EOF
 
 Gavel deployed at: $GAVEL
+Sourcify lookup: https://sourcify.dev/#/lookup
 
 Next:
   RPC="$BSC_RPC_URL" GAVEL_ADDRESS="$GAVEL" CHAIN_ID=56 PORT=4173 node mockup/server.js
