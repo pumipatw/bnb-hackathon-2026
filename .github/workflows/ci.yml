@@ -22,10 +22,14 @@ jobs:
       - name: Tests
         run: forge test -vv
       - name: Fork tests
-        if: ${{ secrets.BSC_RPC_URL != '' }}
         env:
           BSC_RPC_URL: ${{ secrets.BSC_RPC_URL }}
-        run: forge test --match-contract ForkTest -vv
+        run: |
+          if [ -n "${BSC_RPC_URL:-}" ]; then
+            forge test --match-contract ForkTest -vv
+          else
+            echo "BSC_RPC_URL is not configured; skipping fork tests"
+          fi
 
   app:
     runs-on: ubuntu-latest
